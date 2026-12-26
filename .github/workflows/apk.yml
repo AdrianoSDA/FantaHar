@@ -1,0 +1,28 @@
+name: apk
+on: workflow_dispatch
+jobs:
+  apk:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: meu
+      - uses: actions/checkout@v4
+        with:
+          repository: azahar-emu/azahar
+          ref: '2127.0'
+          path: azahar
+          submodules: recursive
+          fetch-depth: 0
+      - run: cp meu/framebuffer_layout.cpp azahar/src/core/frontend/
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - run: sudo apt-get update && sudo apt-get install -y glslang-tools
+      - run: ./gradlew assembleVanillaRelWithDebInfo
+        working-directory: azahar/src/android
+      - uses: actions/upload-artifact@v4
+        with:
+          name: meu-azahar-apk
+          path: azahar/src/android/app/build/outputs/apk/**/*.apk
