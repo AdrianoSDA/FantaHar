@@ -2,6 +2,7 @@
 // Licensed under GPLv3 or any later version
 // Refer to the LICENSE.txt file included.
 
+#include <algorithm>
 #include <cmath>
 
 #include "common/assert.h"
@@ -178,11 +179,15 @@ FramebufferLayout SingleFrameLayout(u32 width, u32 height, bool swapped, bool up
 #ifdef ANDROID
     // Single screen + "swap": keep the top screen and show the bottom one over it.
     if (swapped) {
-        const u32 overlay_height = height * 3 / 4;
-        const u32 overlay_width =
-            std::min(width, overlay_height * Core::kScreenBottomWidth / Core::kScreenBottomHeight);
-        const u32 left = (width - overlay_width) / 2;
-        const u32 top = (height - overlay_height) / 2;
+        // Position and size come from the bottom screen values of the custom layout.
+        const u32 overlay_width = std::clamp<u32>(Settings::values.custom_bottom_width.GetValue(),
+                                                  std::min<u32>(100, width), width);
+        const u32 overlay_height = std::clamp<u32>(
+            Settings::values.custom_bottom_height.GetValue(), std::min<u32>(75, height), height);
+        const u32 left = std::min<u32>(Settings::values.custom_bottom_x.GetValue(),
+                                       width - overlay_width);
+        const u32 top = std::min<u32>(Settings::values.custom_bottom_y.GetValue(),
+                                      height - overlay_height);
         const Common::Rectangle<u32> overlay{left, top, left + overlay_width,
                                              top + overlay_height};
         res.top_screen_enabled = true;
